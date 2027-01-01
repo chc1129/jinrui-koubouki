@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>人類興亡記</title>
+<meta name="claude:search" content="人類の誕生から文明の発展と衰退までをながめ、ときどき介入する日本語のシミュレーションゲーム。地図の上を人々が広がり、国が興り、争い、崩れていく。プレイヤーは歴史の岐路で選び、恵みの雨や隕石などの力を使う。深い海色の画面に古地図風の世界。文明シミュレーター、箱庭、ゴッドゲーム。">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Dela+Gothic+One&family=Zen+Kaku+Gothic+New:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <section id="map" aria-label="世界地図">
+    <canvas id="cv"></canvas>
+    <header id="hud"><div id="yr">30万年前</div><div id="sub"><b id="era">旧石器時代</b><span>人口 <b id="pp">2千人</b></span><span>文明 <b id="nc">0</b></span></div><div id="alert"></div></header>
+    <div id="zoom"><button id="zi" aria-label="拡大">＋</button><button id="zo" aria-label="縮小">−</button></div>
+    <div id="toast" aria-live="polite"></div>
+    <div id="hint" hidden></div>
+    <div id="card" hidden></div>
+  </section>
+  <section id="dock">
+    <div id="ctl">
+      <div id="spd" role="group" aria-label="時間の速さ"><button data-s="0" aria-label="一時停止"><i class="pa"></i></button><button data-s="1" aria-label="ふつう"><i class="pl"></i></button><button data-s="2" aria-label="速い"><i class="pl"></i><i class="pl"></i></button><button data-s="3" aria-label="とても速い"><i class="pl"></i><i class="pl"></i><i class="pl"></i></button></div>
+      <div id="en"><span>導きの力 <b id="env">60</b></span><div class="bar"><i id="enb"></i></div></div>
+      <button id="menu">メニュー</button>
+    </div>
+    <nav id="tabs" role="tablist"><button data-t="pw">導く</button><button data-t="cv">文明</button><button data-t="lg">年表</button><button data-t="hs">興亡図</button></nav>
+    <div id="pane"></div>
+  </section>
+</div>
+<div id="ov" hidden><div id="dlg" role="dialog" aria-modal="true"></div></div>
+<script src="earth.js"></script>
+<script src="sim.js"></script>
+<script src="draw.js"></script>
+<script src="ui.js"></script>
+</body>
+</html>
