@@ -21,7 +21,7 @@ function paintWorld(w){
   const bil=(A,x,y)=>{const X=Math.floor(x),Y=Math.floor(y),u=x-X,v=y-Y,a=clamp(Y,0,H-1)*W,b=clamp(Y+1,0,H-1)*W,p=(X+W)%W,q=(X+1+W)%W;return(A[a+p]*(1-u)+A[a+q]*u)*(1-v)+(A[b+p]*(1-u)+A[b+q]*u)*v};
   for(let Y=0;Y<CH;Y++)for(let X=0;X<CW;X++){
     const a=gn(wn,X,Y),b=gn(wm,X,Y),x=(X+.5)/TS-.5,y=(Y+.5)/TS-.5,c=bil(w.cov,x,y)+a*.42,o=(Y*CW+X)*4;let r,g,bl;
-    if(c>.46){mask[Y*CW+X]=1;const xx=x+a*2.2,yy=y+b*2.2;r=bil(R,xx,yy);g=bil(G,xx,yy);bl=bil(B,xx,yy);
+    const xx=x+a*2.2,yy=y+b*2.2;if(c>.46&&bil(known,xx,yy)>.99){mask[Y*CW+X]=1;r=bil(R,xx,yy);g=bil(G,xx,yy);bl=bil(B,xx,yy);
       const e=bil(w.elev,x,y),sh=(e-bil(w.elev,x-.7,y-.7))*95+a*26+b*18-(c<.56?16:0);r+=sh;g+=sh;bl+=sh*.9}
     else{const d=clamp(bil(sd,x,y)/6),t=c>.33?1:0;r=60-46*d+t*44;g=148-72*d+t*30;bl=158-64*d+t*18;r+=b*9;g+=b*12;bl+=b*12}
     D[o]=r;D[o+1]=g;D[o+2]=bl;D[o+3]=255}

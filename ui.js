@@ -106,9 +106,9 @@ function go(i){cam.x=i%W+.5;cam.y=(i/W|0)+.5;cam.z=Math.max(cam.z,11);clampCam()
 function dialog(html,cls,btns){modal=cls;$('ov').hidden=false;$('ov').className=cls;$('dlg').innerHTML=html;btns.forEach((f,k)=>{const b=$('dlg').querySelector(`[data-k="${k}"]`);if(b)b.onclick=f});$('ov').scrollTop=0;const b=$('dlg').querySelector('button');if(b&&cls!=='start')b.focus({preventScroll:true})}
 function close(){modal=null;$('ov').hidden=true}
 const B=(k,n,h,g)=>`<button data-k="${k}" class="${g?'go':''}"><b>${esc(n)}</b>${h?`<small>${esc(h)}</small>`:''}</button>`;
-function title(){let s=stored();if(s&&(!s.S||s.S.dead))s=null;hadSave=!!s;const nw=()=>1+Math.random()*9e5|0;
-  dialog(`<h1>人類興亡記</h1><p>30万年前、小さな群れからすべてが始まる。人々は大陸を渡り、国を興し、やがて崩れていく。あなたは歴史の岐路で道を選び、ときに天の力を貸す。</p><div class="op">${s?B(2,'続きから',`${fy(s.S.year)}、人口${fp(s.S.pop)}`,1):''}${B(0,'地球ではじめる','アフリカから、本物の大陸の形の上を旅する',!s)}${B(1,'架空の大地ではじめる','毎回ちがう地形で、まったく別の歴史になる')}</div>`,'start',
-   [()=>{load('earth',nw());close();guide()},()=>{$('dlg').querySelector('[data-k="1"] small').textContent='大地をつくっています…';setTimeout(()=>{load('rand',nw());close();guide()},30)},()=>{try{load(s.type,s.seed,s);auto=!!s.auto;close();speed=1;hud()}catch(e){toast('保存した記録を読めませんでした')}}])}
+function title(){let s=stored();if(s&&(!s.S||s.S.dead))s=null;hadSave=!!s;modal='start';load('gen',1+Math.random()*2e9|0);cam.z=zmin();clampCam();
+  dialog(`<h1>人類興亡記</h1><p>30万年前、小さな群れからすべてが始まる。人々は大陸を渡り、国を興し、やがて崩れていく。あなたは歴史の岐路で道を選び、ときに天の力を貸す。</p><div class="op">${s?B(2,'続きから',`${fy(s.S.year)}、人口${fp(s.S.pop)}`,1):''}${B(0,'この大地ではじめる','うしろに見えているのが、いま生まれた大地',!s)}${B(1,'別の大地をつくる','大陸も川も山も、毎回ちがう形になる')}</div>`,'start',
+   [()=>{fit(true);const o=sim.w.origin;cam.x=o%W+.5;cam.y=(o/W|0)+.5;clampCam();close();guide()},()=>{$('dlg').querySelector('[data-k="1"] small').textContent='大地をつくっています…';setTimeout(title,40)},()=>{try{load(s.type,s.seed,s);auto=!!s.auto;close();speed=1;hud()}catch(e){toast('保存した記録を読めませんでした')}}])}
 function guide(){speed=1;hud();store();dialog(`<h2>あそび方</h2><p>時間はひとりでに進みます。人々は自分たちで広がり、国をつくり、争います。</p><p>地図は指で動かし、二本指で拡大できます。国や土地をタップすると、いまの様子がわかります。</p><p>「導く」の力は時間とともに貯まります。使う場所は地図をタップして決めます。</p><p>国が滅びるおもな原因は、格差、広がりすぎ、土地の疲れ、戦です。恒星船を完成させて太陽系の外へ旅立てば、ひとつの結末を迎えます。</p><div class="op">${B(0,'時を動かす','',1)}</div>`,'info',[close])}
 function menu(){const S=sim.S;dialog(`<h2>メニュー</h2><div class="op">${B(0,'ゲームに戻る','',1)}${B(1,auto?'岐路の選択：おまかせ中':'岐路の選択：自分で選ぶ',auto?'歴史は止まらず、人々が自分で道を選びます':'岐路に来ると時間が止まり、あなたが選びます')}${B(2,'あそび方を見る')}${B(3,'これまでの歩みを見る')}${B(4,'新しくはじめる','いまの歴史は、新しくはじめるまで残ります')}</div>`,'info',[close,()=>{auto=!auto;store();menu()},guide2,()=>ending(true),()=>{store();title()}])}
 const guide2=()=>{guide()};
@@ -162,7 +162,7 @@ function frame(now){requestAnimationFrame(frame);if(!sim)return;const dt=Math.mi
       if(now-saveT>15000){saveT=now;store()}}}
   draw(now)}
 
-function start(d){if(d&&d.S&&d.v===1){load(d.type,d.seed,d);auto=!!d.auto;speed=d.speed||0;close();hud()}else{load('earth',77);for(let k=0;k<118;k++){sim.step();if(sim.S.pending)sim.choose(1)}sim.fx.length=0;cam.x=158;cam.y=36;cam.z=Math.max(zmin()*1.02,7);clampCam();dirty=true;hud();pane();title()}requestAnimationFrame(frame)}
+function start(d){if(d&&d.S&&d.v===1){load(d.type,d.seed,d);auto=!!d.auto;speed=d.speed||0;close();hud()}else title();requestAnimationFrame(frame)}
 const h=window.claude?.hot;h?.snapshot?.(()=>modal==='start'||!sim?{}:{...sim.save(),auto,speed});
 if(h?.ready)h.ready(start);else start(h?.data??{});
 window.__game={get sim(){return sim},get modal(){return modal},set speed(v){speed=v}};

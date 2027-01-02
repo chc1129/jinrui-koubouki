@@ -30,14 +30,17 @@ const RIVERS={ナイル:[32,2,31,10,33,17,32,23,31,31],チグリス:[40,38,44,34
 const WET=[[115,28,13,8,.4],[80,18,10,10,.25],[108,12,14,12,.3],[-85,35,11,8,.35],[137,36,7,7,.35],[5,49,14,8,.25],[-60,-4,14,9,.3],[22,0,11,6,.25],[-58,-25,8,10,.3],[30,50,16,6,.1],[36,2,7,10,-.15],
  [5,24,34,9,-.7],[47,23,13,10,-.6],[58,33,10,6,-.4],[93,42,20,5,-.5],[62,43,13,6,-.4],[70,27,4,4,-.3],[130,-25,14,8,-.5],[20,-24,7,6,-.4],[-112,35,8,7,-.45],[-70,-23,3,8,-.5],[-68,-45,5,8,-.35],[-102,40,6,9,-.1],[90,33,12,4,-.3]];
 
+// type: 'gen' = 乱数の大地（新しいゲームはすべてこれ）。'earth' と 'rand' は以前の保存データを開くためだけに残す
 function buildWorld(type,seed){
-  const n=noise3(seed),r=rng(seed*7+1),land=new Uint8Array(N),cov=new Float32Array(N),elev=new Float32Array(N),temp=new Float32Array(N),moist=new Float32Array(N),biome=new Uint8Array(N),fert=new Float32Array(N),river=new Uint8Array(N);
-  const earth=type==='earth',rivers=[];
+  const n=noise3(seed|0),r=rng(seed*7+1),land=new Uint8Array(N),cov=new Float32Array(N),elev=new Float32Array(N),temp=new Float32Array(N),moist=new Float32Array(N),biome=new Uint8Array(N),fert=new Float32Array(N),river=new Uint8Array(N);
+  const earth=type==='earth',rivers=[],gen=type==='gen';
+  // 大地の性格：大陸の大きさ、陸の広さ、島の多さ、乾き具合、山の多さ
+  const fr=gen?.02+r()*.026:.034,fl=gen?.27+r()*.15:.34,isl=gen?r()*.28:0,wet=gen?(r()-.5)*.24:0,hill=gen?.76+r()*.07:.8;
   if(earth){for(let i=0;i<N;i++)cov[i]=parseInt(EARTH[i],16)/15;
     for(const[x,y]of[[lonX(139.5),latY(36)],[lonX(136),latY(35)],[lonX(132),latY(34)],[lonX(140.5),latY(39)],[lonX(-175),latY(66)]])cov[(y|0)*W+(x|0)]=Math.max(cov[(y|0)*W+(x|0)],.7);
   }else{
-    const v=new Float32Array(N);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const e=Math.abs(y-H/2)/(H/2);v[y*W+x]=n.map(x,y,.034,5)-.09*e**4}
-    const t=[...v].sort((a,b)=>b-a)[N*.34|0];for(let i=0;i<N;i++)cov[i]=clamp(.5+(v[i]-t)*14)}
+    const v=new Float32Array(N);for(let y=0;y<H;y++)for(let x=0;x<W;x++){const e=Math.abs(y-H/2)/(H/2);v[y*W+x]=n.map(x,y,fr,5)+isl*(n.map(x+900,y+300,.13,3)-.5)-.09*e**4}
+    const t=[...v].sort((a,b)=>b-a)[N*fl|0];for(let i=0;i<N;i++)cov[i]=clamp(.5+(v[i]-t)*14)}
   for(let i=0;i<N;i++)land[i]=cov[i]>=.45?1:0;
   const nb=new Int32Array(N*8).fill(-1),L=[];
   for(let i=0;i<N;i++){const x=i%W,y=i/W|0;let k=0;for(let dy=-1;dy<2;dy++)for(let dx=-1;dx<2;dx++)if(dx||dy){const Y=y+dy;if(Y>=0&&Y<H){const j=Y*W+(x+dx+W)%W;nb[i*8+k]=land[j]?j:-1}k++}if(land[i])L.push(i)}
@@ -47,9 +50,9 @@ function buildWorld(type,seed){
   const near=(px,py,ax,ay,bx,by)=>{const dx=bx-ax,dy=by-ay,t=clamp(((px-ax)*dx+(py-ay)*dy)/(dx*dx+dy*dy||1));return Math.hypot(px-ax-t*dx,py-ay-t*dy)};
   for(const i of L){const x=i%W,y=i/W|0;
     if(earth){for(const R of RIDGES){for(let k=2;k+3<R.length;k+=2){const d=near(x+.5,y+.5,lonX(R[k]),latY(R[k+1]),lonX(R[k+2]),latY(R[k+3]));elev[i]=Math.max(elev[i],R[0]*clamp(1.35-d/R[1]))}}elev[i]+=.18*n.map(x,y,.16,3)}
-    else{const g=1-Math.abs(n.map(x+400,y+90,.05,4)*2-1);elev[i]=clamp((g-.8)*5)*clamp(dist[i]/3)+.15*n.map(x,y,.16,3)}
+    else{const g=1-Math.abs(n.map(x+400,y+90,.05,4)*2-1);elev[i]=clamp((g-hill)*5)*clamp(dist[i]/3)+.15*n.map(x,y,.16,3)}
     const lat=76-(y+.5)*1.5,lon=(x+.5)*1.5-180,a=Math.abs(lat);
-    let T=28-.0075*a*a-elev[i]*12,m=lerpT([.85,.62,.34,.4,.58,.6,.5,.4],a/10)+(n.map(x+70,y+33,.11,3)-.5)*.5;
+    let T=28-.0075*a*a-elev[i]*12,m=lerpT(gen?[.84,.6,.24,.3,.56,.6,.5,.4]:[.85,.62,.34,.4,.58,.6,.5,.4],(gen?Math.abs(a+(n.map(x+150,y+500,.05,2)-.5)*44):a)/10)+(n.map(x+70,y+33,.11,3)-.5)*(gen?.75:.5)+wet;
     if(earth){for(const[X,Y,rx,ry,v]of WET){const d=((lon-X)/rx)**2+((lat-Y)/ry)**2;if(d<1.6)m+=v*clamp((1.6-d)*1.2)}
       T+=6*clamp(1.5-Math.hypot((lon-10)/24,(lat-56)/16))-4*clamp(1.4-Math.hypot((lon-115)/45,(lat-64)/12))-5*clamp(1.4-Math.hypot((lon+85)/35,(lat-62)/14));
       if(lon>-60&&lon<-18&&lat>60)T=-25}
@@ -71,7 +74,10 @@ function buildWorld(type,seed){
   const hop={};for(const i of L)if(dist[i]===1){const a=[],x=i%W,y=i/W|0;for(let dy=-4;dy<5;dy++)for(let dx=-5;dx<6;dx++){const Y=y+dy,d=Math.hypot(dx,dy);if(Y<0||Y>=H||d<1.9||d>5)continue;const j=Y*W+(x+dx+W)%W;if(land[j]&&dist[j]===1)a.push(j)}if(a.length)hop[i]=a}
   // 氷期にあったベーリングの陸橋
   if(earth){const A=L.filter(i=>dist[i]===1&&(i/W|0)>=4&&(i/W|0)<=9&&i%W>=226),B=L.filter(i=>dist[i]===1&&(i/W|0)>=4&&(i/W|0)<=10&&i%W<=16);for(const a of A)for(const b of B)if(W+b%W-a%W<19)(hop[a]=hop[a]||[]).push(b)}
-  return{type,seed,land,cov,elev,temp,biome,fert,river,rivers,nb,L,dist,hop,coast:L.filter(i=>dist[i]===1&&fert[i]>.1),origin}}
+  // 大きな陸のかたまり（人々が初めて着いたときに年表へ残す）
+  const isle=new Int16Array(N).fill(-1),masses=[];if(gen)for(const s of L)if(isle[s]<0){const id=masses.length,Q=[s];isle[s]=id;for(let a=0;a<Q.length;a++)for(let k=0;k<8;k++){const j=nb[Q[a]*8+k];if(j>=0&&isle[j]<0){isle[j]=id;Q.push(j)}}masses.push({n:Q.length,Q})}
+  const lands=masses.filter((m,k)=>m.n>=60&&k!==isle[origin]).sort((a,b)=>b.n-a.n).slice(0,6);
+  return{type,seed,lands,land,cov,elev,temp,biome,fert,river,rivers,nb,L,dist,hop,coast:L.filter(i=>dist[i]===1&&fert[i]>.1),origin}}
 
 // ---------- 名前 ----------
 const SYL=[['ア','ケ','メ','テ','ヌ','セ','ラ','ホ','トゥ','ネブ'],['ウル','ニ','シャ','バ','ラガ','アッ','エラ','マル','キシ','ドゥ'],['ヴァ','マガ','カー','シュ','ラジ','ダ','パタ','ナン','ガ','リヤ'],['シン','リャ','ホウ','カン','エン','ソ','トウ','ギ','ロン','シュウ'],['ヘラ','アル','ロー','テウ','ガリ','コリ','ノル','レオ','ブリ','ダキ'],['テノ','ク','マヤ','チチ','トル','ワリ','チャン','ティワ','ナス','ミト'],['カネ','マリ','ソン','ガナ','ズル','ベニ','ルバ','ンド','アク','オヨ'],['ヤマ','ハヤ','ツク','アス','ミナ','カラ','イズ','タカ','ヒム','サキ']];
@@ -247,6 +253,7 @@ function makeSim(type,seed,saved){
     for(const k in S.truce)if(S.truce[k]<S.tick)delete S.truce[k];
     // 旅の記録
     if(w.type==='earth')for(const[id,lon,lat,t]of[['as',100,30,'人々がアジアの奥へたどり着いた'],['eu',5,46,'人々が寒いヨーロッパに住みついた'],['au',134,-24,'舟に乗った人々がオーストラリアへ渡った'],['jp',138,36,'人々が日本列島に渡った'],['am',-110,45,'人々が北の陸橋を越え、アメリカ大陸に入った'],['sa',-60,-30,'人々が南アメリカの南へ達した']])if(!S.seen[id]){const i=(latY(lat)|0)*W+(lonX(lon)|0);let f=0;around(i,3,j=>{if(pop[j]>0)f=1});if(f){S.seen[id]=1;log(t,'good',i,1);fx.push({k:'birth',i})}}
+    w.lands.forEach((m,k)=>{if(!S.seen['m'+k]&&(S.tick+k)%4===0){const i=m.Q.find(i=>pop[i]>0);if(i!==undefined){S.seen['m'+k]=1;log(m.n>=450?'人々が海を越え、新しい大陸に渡った':'人々が海を越え、大きな島に渡った','good',i,1);fx.push({k:'birth',i})}}});
     S.energy=Math.min(100,S.energy+.16);
     if(S.tick%2===0){S.hist.push([S.tick,S.year,Math.round(S.pop*10)/10,+S.top.toFixed(2),S.n]);if(S.hist.length>900)S.hist=S.hist.filter((_,i)=>i%2===0||i>700)}
     if(S.pop<.5){S.dead=1;log('最後の火が消え、人類は絶滅した','bad',-1,1)}
